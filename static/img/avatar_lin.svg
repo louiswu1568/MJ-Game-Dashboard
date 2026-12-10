@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="bgL" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bgL)"/>
+  <!-- Green polo shirt -->
+  <path d="M35 200 C40 152, 65 140, 100 140 C135 140, 160 152, 165 200 Z" fill="#2e7d32"/>
+  <polygon points="82,140 100,162 118,140" fill="#ffffff"/>
+  <!-- Ears -->
+  <circle cx="58" cy="100" r="9" fill="#fbd5b5"/>
+  <circle cx="142" cy="100" r="9" fill="#fbd5b5"/>
+  <!-- Face -->
+  <circle cx="100" cy="98" r="41" fill="#fde2c8"/>
+  <!-- Classic beige grandpa cap -->
+  <path d="M56 76 C58 42, 142 42, 144 76 Z" fill="#d6b98c"/>
+  <path d="M52 76 Q100 66 148 76 Q100 84 52 76 Z" fill="#b89564"/>
+  <!-- White eyebrows -->
+  <path d="M74 85 Q84 79 92 85" fill="none" stroke="#e5e7eb" stroke-width="4" stroke-linecap="round"/>
+  <path d="M108 85 Q116 79 126 85" fill="none" stroke="#e5e7eb" stroke-width="4" stroke-linecap="round"/>
+  <!-- Jolly laughing eyes -->
+  <path d="M77 95 Q84 88 91 95" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M109 95 Q116 88 123 95" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="73" cy="107" rx="8" ry="5" fill="#fca5a5" opacity="0.65"/>
+  <ellipse cx="127" cy="107" rx="8" ry="5" fill="#fca5a5" opacity="0.65"/>
+  <!-- Big jolly smile -->
+  <path d="M84 114 Q100 130 116 114 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+  <path d="M88 115 Q100 120 112 115" fill="none" stroke="#ffffff" stroke-width="3"/>
+</svg>

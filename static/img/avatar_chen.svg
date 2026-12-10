@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="bgC" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#f3e8ff"/>
+      <stop offset="100%" stop-color="#e9d5ff"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bgC)"/>
+  <!-- Lavender sweater -->
+  <path d="M35 200 C40 152, 65 140, 100 140 C135 140, 160 152, 165 200 Z" fill="#a78bfa"/>
+  <path d="M80 142 Q100 164 120 142" fill="#fde68a"/>
+  <!-- Hair back (curly grey-black) -->
+  <circle cx="58" cy="86" r="24" fill="#4b5563"/>
+  <circle cx="142" cy="86" r="24" fill="#4b5563"/>
+  <circle cx="100" cy="62" r="44" fill="#4b5563"/>
+  <!-- Face -->
+  <circle cx="100" cy="96" r="40" fill="#fde2c8"/>
+  <!-- Hair bangs -->
+  <path d="M62 82 Q78 58 100 66 Q122 58 138 82 Q120 72 100 76 Q80 72 62 82 Z" fill="#6b7280"/>
+  <!-- Pearl earrings -->
+  <circle cx="58" cy="108" r="5" fill="#fffbeb" stroke="#d1d5db" stroke-width="1.5"/>
+  <circle cx="142" cy="108" r="5" fill="#fffbeb" stroke="#d1d5db" stroke-width="1.5"/>
+  <!-- Happy eyes -->
+  <path d="M78 92 Q85 84 92 92" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M108 92 Q115 84 122 92" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="74" cy="104" rx="8" ry="5" fill="#fda4af" opacity="0.7"/>
+  <ellipse cx="126" cy="104" rx="8" ry="5" fill="#fda4af" opacity="0.7"/>
+  <!-- Warm smile -->
+  <path d="M88 112 Q100 124 112 112" fill="none" stroke="#be123c" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

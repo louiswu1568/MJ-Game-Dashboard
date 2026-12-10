@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1d6b47" />
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/avatar_mom.jpg') }}" />
+  <title>樂齡臺灣16張麻將 🀄 健腦樂園</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=1.1" />
+</head>
+<body data-require-auth="{{ 'true' if require_auth else 'false' }}">
+  <div class="app-shell">
+    <!-- 頂部資訊列 -->
+    <header class="top-bar">
+      <div class="status-pills">
+        <span class="pill pill-gold" id="round-info">🀄 東風圈 · 第 1 局</span>
+        <span class="pill" id="wall-info">剩餘：144 張</span>
+        <span class="pill" id="score-info">💰 籌碼：10,000</span>
+        <span class="pill" id="brain-stats">🧠 今日：0 局 · 胡 0 次</span>
+      </div>
+      <div class="top-controls">
+        <button class="btn-top active" id="btn-voice" type="button">🔊 語音開</button>
+        <button class="btn-top active" id="btn-hint" type="button">💡 提示開</button>
+        <button class="btn-top" id="btn-auto-play" type="button">🤖 聽牌代打關</button>
+        <button class="btn-top" id="btn-settings" type="button">⚙️ 設定</button>
+        <button class="btn-top btn-new-game" id="btn-new-game" type="button">🔄 開新局</button>
+      </div>
+    </header>
+
+    <!-- 中間麻將桌 -->
+    <main class="table-area">
+      <!-- 對家 (index 2) -->
+      <section class="seat-top">
+        <div class="speech-bubble" id="bubble-2"></div>
+        <div class="player-badge has-avatar" id="badge-2">
+          <img class="avatar-img" id="avatar-2" src="{{ url_for('static', filename='img/avatar_chen.svg') }}" alt="陳阿姨" />
+          <div class="badge-info">
+            <div class="badge-name" id="name-2">陳阿姨 (西風)</div>
+            <div class="badge-sub" id="sub-2">手牌 16 張</div>
+          </div>
+        </div>
+        <div class="ai-melds" id="melds-2"></div>
+      </section>
+
+      <!-- 上家 (index 3) -->
+      <section class="seat-left">
+        <div class="speech-bubble" id="bubble-3"></div>
+        <div class="player-badge has-avatar" id="badge-3">
+          <img class="avatar-img" id="avatar-3" src="{{ url_for('static', filename='img/avatar_lin.svg') }}" alt="林阿公" />
+          <div class="badge-info">
+            <div class="badge-name" id="name-3">林阿公 (北風)</div>
+            <div class="badge-sub" id="sub-3">手牌 16 張</div>
+          </div>
+        </div>
+        <div class="ai-melds" id="melds-3"></div>
+      </section>
+
+      <!-- 中央出牌河與大字播報 -->
+      <section class="center-river">
+        <div class="announce-banner" id="announce-banner">歡迎媽媽來到樂齡臺灣 16 張麻將！</div>
+        <div class="discard-grid" id="discard-grid" aria-label="已打出的牌"></div>
+        <!-- 出牌大字特寫彈出 -->
+        <div class="discard-spotlight" id="discard-spotlight" aria-hidden="true">
+          <div class="spotlight-who" id="spotlight-who"></div>
+          <div class="spotlight-tile" id="spotlight-tile"></div>
+          <div class="spotlight-name" id="spotlight-name"></div>
+        </div>
+      </section>
+
+      <!-- 下家 (index 1) -->
+      <section class="seat-right">
+        <div class="speech-bubble" id="bubble-1"></div>
+        <div class="player-badge has-avatar" id="badge-1">
+          <img class="avatar-img" id="avatar-1" src="{{ url_for('static', filename='img/avatar_wang.jpg') }}" alt="王伯伯" />
+          <div class="badge-info">
+            <div class="badge-name" id="name-1">王伯伯 (南風)</div>
+            <div class="badge-sub" id="sub-1">手牌 16 張</div>
+          </div>
+        </div>
+        <div class="ai-melds" id="melds-1"></div>
+      </section>
+    </main>
+
+    <!-- 超大動作按鈕列 (胡 / 槓 / 碰 / 吃 / 確認出牌 / 過) -->
+    <div class="action-bar" id="action-bar"></div>
+
+    <!-- 下方長輩主玩家區域 (index 0) -->
+    <section class="player-area">
+      <div class="player-meta-row">
+        <div class="player-badge has-avatar badge-mom" id="badge-0">
+          <img class="avatar-img avatar-mom" id="avatar-0" src="{{ url_for('static', filename='img/avatar_mom.jpg') }}" alt="媽媽" />
+          <div class="badge-info">
+            <div class="badge-name" id="name-0">媽媽（東風 · 莊家）</div>
+          </div>
+        </div>
+        <div class="speech-bubble bubble-mom" id="bubble-0"></div>
+        <div class="tenpai-banner" id="tenpai-banner">媽媽，點一下麻將選牌，再點一下就能打出喔！</div>
+        <div class="tile-remain-tip" id="tile-remain-tip"></div>
+        <div class="player-melds-row" id="melds-0"></div>
+      </div>
+      <div class="hand-row" id="player-hand" aria-label="我的手牌"></div>
+    </section>
+  </div>
+
+  <!-- 吃碰槓胡特大書法特效遮罩 -->
+  <div class="action-fx-overlay" id="action-fx-overlay" aria-hidden="true">
+    <div class="action-fx-text" id="action-fx-text">胡！</div>
+  </div>
+
+  <!-- 胡牌 / 流局結算彈窗 -->
+  <div class="modal-backdrop" id="result-modal">
+    <div class="modal-card modal-card-wide">
+      <h2 id="result-title">🎉 恭喜胡牌！</h2>
+      <div class="modal-body-text" id="result-subtitle"></div>
+      <div class="result-hand-groups" id="result-hand-groups"></div>
+      <ul class="tai-list" id="result-tai-list"></ul>
+      <div class="tai-total" id="result-total"></div>
+      <button class="btn-action btn-hu" id="btn-next-round" type="button">🀄 再玩一局</button>
+    </div>
+  </div>
+
+  <!-- 每日 30 分鐘護眼溫馨提醒彈窗 -->
+  <div class="modal-backdrop" id="rest-modal">
+    <div class="modal-card">
+      <h2>☕ 溫馨護眼提醒</h2>
+      <div class="modal-body-text" id="rest-modal-text">
+        媽媽已經開心動腦 30 分鐘囉！<br />起來喝口溫開水、看看遠方讓眼睛休息一下再繼續玩吧 😊
+      </div>
+      <button class="btn-action btn-chi" id="btn-close-rest" type="button">👍 好的，繼續玩</button>
+    </div>
+  </div>
+
+  <!-- 設定彈窗 -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-card">
+      <h2>⚙️ 遊戲設定</h2>
+      <div class="setting-row">
+        <span>字體與牌面大小</span>
+        <button class="btn-top active" id="toggle-font-size" type="button" style="color:#1e293b; background:#fff3e0; border-color:#f57c00;">目前：大字體</button>
+      </div>
+      <div class="setting-row">
+        <span>電腦出牌速度</span>
+        <button class="btn-top active" id="toggle-speed" type="button" style="color:#1e293b; background:#e8f5e9; border-color:#2e7d32;">目前：慢速（適合長輩）</button>
+      </div>
+      <div class="setting-row">
+        <span>語音播報</span>
+        <button class="btn-top active" id="toggle-voice-modal" type="button" style="color:#1e293b; background:#e3f2fd; border-color:#1565c0;">已開啟</button>
+      </div>
+      <div class="setting-row">
+        <span>遊戲難易度</span>
+        <select id="difficulty-select" class="voice-select" style="max-width:260px;">
+          <option value="easy">😊 輕鬆開心（推薦長輩）</option>
+          <option value="normal">🀄 標準牌桌（一般切磋）</option>
+          <option value="hard">🔥 高手挑戰（動腦進階）</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>本地聲音風格</span>
+        <select id="voice-preset-select" class="voice-select" style="max-width:260px;">
+          <option value="warm_female">👩 溫柔女聲（親切陪伴）</option>
+          <option value="bright_auntie">😊 活潑阿姨（熱情牌友）</option>
+          <option value="steady_uncle">👴 沉穩伯伯（低沉清晰）</option>
+          <option value="slow_care">🐢 超慢清晰（長輩專享）</option>
+        </select>
+      </div>
+      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <span>選擇裝置語音庫</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="voice-select" class="voice-select"></select>
+          <button class="btn-top" id="btn-test-voice" type="button" style="color:#1e293b; background:#fff8e1; border-color:#f57c00; white-space:nowrap;">🔊 試聽</button>
+        </div>
+      </div>
+      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <span>👨‍👩‍👧‍👦 自訂牌友稱呼與全家福頭像</span>
+        <div class="custom-players-grid" id="custom-players-grid"></div>
+      </div>
+      <div class="setting-row">
+        <span>📊 家屬 7 日健腦週報</span>
+        <button class="btn-top" id="btn-weekly-report" type="button" style="color:#1e293b; background:#e8f5e9; border-color:#2e7d32;">開啟／下載週報</button>
+      </div>
+      <div style="margin-top:20px;">
+        <button class="btn-action btn-chi" id="btn-close-settings" type="button">✅ 完成設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LINE 授權解鎖彈窗 (雲端正式環境啟用 REQUIRE_LINE_AUTH=true 時顯示) -->
+  <div class="modal-backdrop" id="auth-modal">
+    <div class="modal-card">
+      <h2>🔐 LINE 授權通行驗證</h2>
+      <div class="modal-body-text">
+        請點擊 LINE 官方帳號核發的 <strong>一鍵解鎖連結</strong>，或在下方輸入通行密鑰即可開始遊玩。
+      </div>
+      <input class="auth-input" id="auth-passkey-input" type="password" placeholder="請輸入通行密鑰 (MJG-...)" />
+      <div id="auth-error-msg" style="color:#c62828; font-weight:700; min-height:24px; margin-bottom:8px;"></div>
+      <button class="btn-action btn-hu" id="btn-auth-submit" type="button">🔓 立即解鎖</button>
+      {% if line_oa_url %}
+      <div style="margin-top:16px;">
+        <a href="{{ line_oa_url }}" target="_blank" rel="noopener" style="font-size:20px; font-weight:700; color:#00b900;">
+          💬 前往 LINE 官方帳號申請免費密鑰
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/audio_tts.js') }}?v=1.1"></script>
+  <script src="{{ url_for('static', filename='js/tile_svg.js') }}?v=1.1"></script>
+  <script src="{{ url_for('static', filename='js/mahjong_engine.js') }}?v=1.1"></script>
+  <script src="{{ url_for('static', filename='js/mahjong_extras.js') }}?v=1.1"></script>
+  <script src="{{ url_for('static', filename='js/mahjong_ui.js') }}?v=1.1"></script>
+</body>
+</html>

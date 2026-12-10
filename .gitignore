@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+.ruff_cache/
+*.log
+
+# 嚴格資安保護：禁止任何環境變數與金鑰檔進入版控（僅保留範例檔）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
