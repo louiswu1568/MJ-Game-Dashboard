@@ -82,6 +82,12 @@ class MJGameBackendTest(unittest.TestCase):
         for dom_id in ("player-hand", "discard-grid", "action-bar", "result-modal", "settings-modal", "auth-modal"):
             self.assertIn(f'id="{dom_id}"', html, f"缺少必要 DOM ID：{dom_id}")
 
+    def test_legal_pages_accessible(self):
+        for path, keyword in (("/privacy", "隱私權政策"), ("/terms", "服務條款")):
+            resp = self.client.get(path)
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(keyword, resp.data.decode("utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

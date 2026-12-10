@@ -200,6 +200,18 @@ def index():
     )
 
 
+@app.route("/privacy")
+def privacy_policy():
+    """隱私權政策頁面（供 LINE Messaging API 與使用者查閱）"""
+    return render_template("privacy.html")
+
+
+@app.route("/terms")
+def terms_of_service():
+    """服務條款頁面（供 LINE Messaging API 與使用者查閱）"""
+    return render_template("terms.html")
+
+
 @app.route("/api/auth/verify", methods=["POST"])
 def verify_vault_passkey():
     """
