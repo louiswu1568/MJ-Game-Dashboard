@@ -88,6 +88,22 @@ class MJGameBackendTest(unittest.TestCase):
             self.assertEqual(resp.status_code, 200)
             self.assertIn(keyword, resp.data.decode("utf-8"))
 
+    def test_guardrail_vercel_cdn_offload(self):
+        with open("vercel.json", encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        builds = cfg.get("builds", [])
+        routes = cfg.get("routes", [])
+        self.assertTrue(
+            any(b.get("use") == "@vercel/static" and b.get("src") == "static/**" for b in builds),
+            "vercel.json 必須設定 @vercel/static 讓靜態檔走 Fast Data Transfer (CDN)，避免耗損 Fast Origin Transfer",
+        )
+        static_route = next((r for r in routes if r.get("src") == "/static/(.*)"), None)
+        self.assertIsNotNone(static_route, "vercel.json 必須優先路由 /static/(.*) 至靜態目錄")
+        self.assertIn("s-maxage", (static_route.get("headers") or {}).get("Cache-Control", ""))
+        with open("app.py", encoding="utf-8") as fh:
+            app_src = fh.read()
+        self.assertIn("s-maxage=604800", app_src, "/api/tts 必須加上 s-maxage 讓 Vercel Edge CDN 快取語音")
+
 
 if __name__ == "__main__":
     unittest.main()
