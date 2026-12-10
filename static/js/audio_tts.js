@@ -9,6 +9,7 @@
   let voiceEnabled = true;
   let sfxEnabled = true;
   let audioCtx = null;
+  let masterLimiter = null;
   let selectedVoice = null;
   let availableZhVoices = [];
   let voicePreset = localStorage.getItem("mj_voice_preset") || "warm_female";
@@ -123,7 +124,18 @@
   function getAudioContext() {
     if (!audioCtx) {
       const Ctx = global.AudioContext || global.webkitAudioContext;
-      if (Ctx) audioCtx = new Ctx();
+      if (Ctx) {
+        audioCtx = new Ctx();
+        if (audioCtx.createDynamicsCompressor) {
+          masterLimiter = audioCtx.createDynamicsCompressor();
+          masterLimiter.threshold.value = -12;
+          masterLimiter.knee.value = 10;
+          masterLimiter.ratio.value = 12;
+          masterLimiter.attack.value = 0.003;
+          masterLimiter.release.value = 0.15;
+          masterLimiter.connect(audioCtx.destination);
+        }
+      }
     }
     if (audioCtx && audioCtx.state === "suspended") {
       audioCtx.resume().catch(() => {});
@@ -131,24 +143,29 @@
     return audioCtx;
   }
 
+  function getSfxDestination(ctx) {
+    return masterLimiter || ctx.destination;
+  }
+
   function playTileClick() {
     if (!sfxEnabled) return;
     const ctx = getAudioContext();
     if (!ctx) return;
     try {
-      const now = ctx.currentTime;
+      // 15ms 前瞻延遲，避免行動裝置 AudioContext 剛喚醒時產生緩衝區爆音
+      const now = ctx.currentTime + 0.015;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(580, now);
+      osc.frequency.setValueAtTime(560, now);
       osc.frequency.exponentialRampToValueAtTime(190, now + 0.055);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.006);
+      gain.gain.linearRampToValueAtTime(0.13, now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
-      osc.stop(now + 0.07);
+      osc.stop(now + 0.072);
     } catch (_e) {
       // Ignore
     }
@@ -166,7 +183,7 @@
     const ctx = getAudioContext();
     if (!ctx) return;
     try {
-      const now = ctx.currentTime;
+      const now = ctx.currentTime + 0.015;
       [523.25, 659.25].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -174,10 +191,10 @@
         osc.type = "sine";
         osc.frequency.setValueAtTime(freq, t0);
         gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(0.13, t0 + 0.01);
+        gain.gain.linearRampToValueAtTime(0.12, t0 + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.19);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(getSfxDestination(ctx));
         osc.start(t0);
         osc.stop(t0 + 0.2);
       });
@@ -191,10 +208,9 @@
     const ctx = getAudioContext();
     if (!ctx) return;
     try {
-      const now = ctx.currentTime;
+      const now = ctx.currentTime + 0.015;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      // 全面採用溫潤 sine / triangle 波形並加柔順淡入淡出，徹底杜絕破音
       osc.type = "sine";
       if (mood === "shock") {
         osc.frequency.setValueAtTime(380, now);
@@ -210,10 +226,10 @@
         osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
       }
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.012);
+      gain.gain.linearRampToValueAtTime(0.10, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getSfxDestination(ctx));
       osc.start(now);
       osc.stop(now + 0.21);
     } catch (_e) {
@@ -226,19 +242,21 @@
     const ctx = getAudioContext();
     if (!ctx) return;
     try {
-      const now = ctx.currentTime;
+      const now = ctx.currentTime + 0.015;
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
+        const t0 = now + i * 0.12;
         osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now + i * 0.12);
-        gain.gain.setValueAtTime(0.28, now + i * 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.35);
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.14, t0 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
         osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.12);
-        osc.stop(now + i * 0.12 + 0.36);
+        gain.connect(getSfxDestination(ctx));
+        osc.start(t0);
+        osc.stop(t0 + 0.36);
       });
     } catch (_e) {
       // Ignore
@@ -323,12 +341,12 @@
 
       try {
         const cacheKey = `${spk}|${voicePreset}|${text}`;
-        const url = `/api/tts?text=${encodeURIComponent(text)}&speaker=${spk}&preset=${encodeURIComponent(voicePreset)}&v=3`;
+        const url = `/api/tts?text=${encodeURIComponent(text)}&speaker=${spk}&preset=${encodeURIComponent(voicePreset)}&v=4`;
 
         const playFromSrc = (srcUrl) => {
           const audio = new Audio(srcUrl);
-          // 保留 -2dB 動態餘裕，避免與音效混音時在平板喇叭產生數位破音
-          audio.volume = 0.82;
+          // 保留 -2.5dB 動態餘裕，徹底防止平板喇叭削波爆音
+          audio.volume = 0.78;
           currentAudioEl = audio;
           const finish = () => {
             clearTimeout(guardTimer);

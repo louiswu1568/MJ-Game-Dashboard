@@ -486,18 +486,22 @@ def _synthesize_gemini_wav(text: str, voice_name: str, style_prompt: str) -> byt
                 continue
 
             pcm_bytes = base64.b64decode(b64_audio)
-            # 對 16-bit PCM 加上頭尾 10ms 淡入淡出與 -1.2dB 柔和防削波，徹底根除爆音/破音
+            # 對 16-bit PCM 去除直流偏移 (DC offset)、-2dB 峰值正規化與 15ms 頭尾淡入淡出，徹底根除爆音
             samples = array.array("h")
             samples.frombytes(pcm_bytes[: len(pcm_bytes) - (len(pcm_bytes) % 2)])
             total_n = len(samples)
-            fade_n = min(240, total_n // 4)  # 10ms @ 24kHz
-            for idx in range(total_n):
-                val = samples[idx] * 0.86
-                if idx < fade_n:
-                    val *= idx / fade_n
-                elif idx >= total_n - fade_n:
-                    val *= (total_n - 1 - idx) / fade_n
-                samples[idx] = max(-32767, min(32767, int(val)))
+            if total_n > 0:
+                mean = sum(samples) / total_n
+                peak = max(abs(s - mean) for s in samples) or 1.0
+                scale = min(0.82, (32767 * 0.80) / peak)
+                fade_n = min(360, total_n // 4)  # 15ms @ 24kHz
+                for idx in range(total_n):
+                    val = (samples[idx] - mean) * scale
+                    if idx < fade_n:
+                        val *= idx / fade_n
+                    elif idx >= total_n - fade_n:
+                        val *= (total_n - 1 - idx) / fade_n
+                    samples[idx] = max(-32767, min(32767, int(val)))
             pcm_bytes = samples.tobytes()
 
             buf = io.BytesIO()
