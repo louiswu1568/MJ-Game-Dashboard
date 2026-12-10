@@ -1116,6 +1116,13 @@
 
     $("toggle-voice-modal").addEventListener("click", () => $("btn-voice").click());
 
+    $("btn-vault-lock").addEventListener("click", () => {
+      try { localStorage.removeItem("mj_auth_token"); } catch (_e) { /* ignore */ }
+      $("auth-passkey-input").value = "";
+      $("auth-error-msg").textContent = "";
+      $("auth-modal").classList.add("open");
+    });
+
     $("btn-auth-submit").addEventListener("click", async () => {
       const val = $("auth-passkey-input").value.trim();
       if (!val) {

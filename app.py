@@ -184,8 +184,14 @@ def _verify_admin_postback(data_str: str, ttl_seconds: int = 24 * 3600) -> dict[
 
 @app.route("/")
 def index():
-    """主遊戲畫面"""
-    require_auth = os.environ.get("REQUIRE_LINE_AUTH", "false").strip().lower() == "true"
+    """主遊戲畫面（比照 Pinyin-magic-box：Vercel 雲端預設啟用 LINE 授權金庫鎖，本機免鎖）"""
+    env_flag = os.environ.get("REQUIRE_LINE_AUTH", "").strip().lower()
+    if env_flag in ("true", "1", "yes"):
+        require_auth = True
+    elif env_flag in ("false", "0", "no"):
+        require_auth = False
+    else:
+        require_auth = bool(os.environ.get("VERCEL"))
     line_oa_url = os.environ.get("LINE_OA_ADD_URL", "").strip()
     return render_template(
         "index.html",
@@ -238,7 +244,7 @@ def line_webhook():
 
     data = request.get_json(silent=True) or {}
     events = data.get("events", [])
-    base_url = os.environ.get("PUBLIC_DASHBOARD_URL", "https://mj-game-dashboard.vercel.app").rstrip("/")
+    base_url = os.environ.get("PUBLIC_DASHBOARD_URL", "https://mj-dashboard-two.vercel.app").rstrip("/")
     admin_uid = os.environ.get("LINE_ADMIN_USER_ID", "").strip()
 
     for event in events:

@@ -9,7 +9,7 @@
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}" />
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/avatar_mom.jpg') }}" />
   <title>樂齡臺灣16張麻將 🀄 健腦樂園</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=1.1" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=1.2" />
 </head>
 <body data-require-auth="{{ 'true' if require_auth else 'false' }}">
   <div class="app-shell">
@@ -26,6 +26,7 @@
         <button class="btn-top active" id="btn-hint" type="button">💡 提示開</button>
         <button class="btn-top" id="btn-auto-play" type="button">🤖 聽牌代打關</button>
         <button class="btn-top" id="btn-settings" type="button">⚙️ 設定</button>
+        <button class="btn-top" id="btn-vault-lock" type="button" title="點擊重新鎖定 LINE 授權">🔓 已授權</button>
         <button class="btn-top btn-new-game" id="btn-new-game" type="button">🔄 開新局</button>
       </div>
     </header>
@@ -211,6 +212,6 @@
   <script src="{{ url_for('static', filename='js/tile_svg.js') }}?v=1.1"></script>
   <script src="{{ url_for('static', filename='js/mahjong_engine.js') }}?v=1.1"></script>
   <script src="{{ url_for('static', filename='js/mahjong_extras.js') }}?v=1.1"></script>
-  <script src="{{ url_for('static', filename='js/mahjong_ui.js') }}?v=1.1"></script>
+  <script src="{{ url_for('static', filename='js/mahjong_ui.js') }}?v=1.2"></script>
 </body>
 </html>
