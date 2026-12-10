@@ -1135,31 +1135,47 @@
     });
   }
 
-  // 響應式動態版面計算引擎（針對紅米 Pad SE 8.7 吋 / 小米平板 4 Chrome 即時自適應）
+  // 響應式動態版面計算引擎（涵蓋 iPhone 16e 橫屏 ~390px 高 ～ 紅米 Pad SE 8.7 / 小米平板 4）
   function updateResponsiveLayout() {
     const vv = window.visualViewport;
     const vw = vv ? vv.width : window.innerWidth;
     const vh = vv ? vv.height : window.innerHeight;
     const root = document.documentElement;
+    const isPhoneLandscape = vh <= 460 && vw > vh;
 
-    // 確保 17 張手牌在任何 8"~13" 平板單排完整呈現不裁切
-    const scaleBoost = state.fontXL ? 1.07 : 1.0;
-    const maxTileWByWidth = Math.floor((vw - 48) / 18.2);
-    const maxTileHByHeight = Math.floor(vh * 0.175);
-    const tileW = Math.max(36, Math.min(76, Math.floor(maxTileWByWidth * scaleBoost)));
-    const tileH = Math.max(52, Math.min(110, Math.min(Math.floor(tileW * 1.44), maxTileHByHeight)));
-    const finalTileW = Math.min(tileW, Math.floor(tileH / 1.38));
+    // 確保 17 張手牌在任何手機與平板單排完整呈現不裁切、不重疊
+    const scaleBoost = state.fontXL && !isPhoneLandscape ? 1.07 : 1.0;
+    const maxTileWByWidth = Math.floor((vw - (isPhoneLandscape ? 52 : 48)) / 18.2);
+    const maxTileHByHeight = Math.floor(vh * (isPhoneLandscape ? 0.145 : 0.175));
+    const minTileW = isPhoneLandscape ? 26 : 36;
+    const minTileH = isPhoneLandscape ? 38 : 52;
+    const tileW = Math.max(minTileW, Math.min(76, Math.floor(maxTileWByWidth * scaleBoost)));
+    const tileH = Math.max(minTileH, Math.min(110, Math.min(Math.floor(tileW * 1.44), maxTileHByHeight)));
+    const finalTileW = Math.max(minTileW, Math.min(tileW, Math.floor(tileH / 1.38)));
 
-    // 依可視高度動態計算頭像最大清晰尺寸，不擠壓棄牌河與手牌
-    const avatarSide = Math.max(58, Math.min(130, Math.floor(vh * 0.165)));
-    const avatarTop = Math.max(46, Math.min(102, Math.floor(vh * 0.115)));
-    const avatarMom = Math.max(50, Math.min(108, Math.floor(vh * 0.125)));
+    // 依可視高度動態計算頭像與棄牌大小，絕不擠壓或重疊
+    const avatarSide = isPhoneLandscape
+      ? Math.max(36, Math.min(54, Math.floor(vh * 0.13)))
+      : Math.max(58, Math.min(130, Math.floor(vh * 0.165)));
+    const avatarTop = isPhoneLandscape
+      ? Math.max(30, Math.min(42, Math.floor(vh * 0.10)))
+      : Math.max(46, Math.min(102, Math.floor(vh * 0.115)));
+    const avatarMom = isPhoneLandscape
+      ? Math.max(32, Math.min(44, Math.floor(vh * 0.105)))
+      : Math.max(50, Math.min(108, Math.floor(vh * 0.125)));
 
     root.style.setProperty("--tile-w", `${finalTileW}px`);
     root.style.setProperty("--tile-h", `${tileH}px`);
     root.style.setProperty("--avatar-side", `${avatarSide}px`);
     root.style.setProperty("--avatar-top", `${avatarTop}px`);
     root.style.setProperty("--avatar-mom", `${avatarMom}px`);
+    if (isPhoneLandscape) {
+      root.style.setProperty("--discard-w", "22px");
+      root.style.setProperty("--discard-h", "30px");
+    } else {
+      root.style.removeProperty("--discard-w");
+      root.style.removeProperty("--discard-h");
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {

@@ -977,3 +977,114 @@ html, body {
     padding: 2px 10px;
   }
 }
+
+/* 手機橫屏（如 iPhone 16e 橫向 844×390）超緊湊無重疊適配 + Safe Area */
+@media (max-height: 460px) and (orientation: landscape) {
+  .app-shell {
+    padding: 2px max(6px, env(safe-area-inset-right)) 2px max(6px, env(safe-area-inset-left));
+    gap: 2px;
+  }
+  .top-bar {
+    padding: 2px 6px;
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .top-bar::-webkit-scrollbar { display: none; }
+  .status-pills {
+    flex-wrap: nowrap;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #score-info, #brain-stats {
+    display: none;
+  }
+  .top-controls {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .btn-top {
+    font-size: 12px;
+    padding: 2px 7px;
+    min-height: 26px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .table-area {
+    grid-template-columns: 108px 1fr 108px;
+    gap: 4px;
+  }
+  .player-badge {
+    padding: 3px 6px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+  .seat-left .player-badge.has-avatar,
+  .seat-right .player-badge.has-avatar {
+    padding: 4px 4px 3px;
+    gap: 2px;
+  }
+  .seat-top .player-badge.has-avatar {
+    padding: 2px 10px 2px 4px;
+    gap: 6px;
+  }
+  .badge-sub {
+    display: none;
+  }
+  .center-river {
+    padding: 4px 6px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+  .announce-banner {
+    padding: 2px 8px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  .player-area {
+    padding: 3px 6px 4px;
+    gap: 2px;
+    border-radius: 12px;
+  }
+  .player-meta-row {
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .player-badge.badge-mom {
+    padding: 2px 8px 2px 4px;
+    gap: 6px;
+  }
+  .tenpai-banner {
+    font-size: 12px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+  .hand-row {
+    padding-top: 6px;
+    gap: 2px;
+    min-height: calc(var(--tile-h) + 8px);
+  }
+  .tile-hand {
+    border-width: 1.5px;
+    border-bottom-width: 4px;
+    border-radius: 6px;
+  }
+  .tile-hand.selected {
+    transform: translateY(-8px) scale(1.04);
+  }
+  .tile-hand.hint-tile::after {
+    top: -15px;
+    font-size: 10px;
+    padding: 0 4px;
+  }
+  .btn-action {
+    font-size: 16px;
+    padding: 6px 14px;
+    min-width: 72px;
+    min-height: 36px;
+    border-radius: 10px;
+  }
+}
