@@ -1,18 +1,26 @@
 {
+  "id": "/",
   "name": "樂齡臺灣16張麻將 · 健腦樂園",
   "short_name": "樂齡麻將",
   "description": "專為長輩設計的大字體、防失智臺灣16張麻將平板遊戲",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#0d3a25",
   "theme_color": "#1d6b47",
   "icons": [
     {
-      "src": "/static/img/avatar_mom.jpg",
+      "src": "/static/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/icon-512.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
