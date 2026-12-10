@@ -540,7 +540,7 @@ def api_tts():
                 return Response(
                     wav_bytes,
                     mimetype="audio/wav",
-                    headers={"Cache-Control": "public, max-age=604800"},
+                    headers={"Cache-Control": "public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400"},
                 )
         except (urllib.error.URLError, OSError, ValueError):
             app.logger.warning("Gemini TTS unavailable, falling back to edge-tts")
@@ -561,7 +561,7 @@ def api_tts():
         return Response(
             audio_bytes,
             mimetype="audio/mpeg",
-            headers={"Cache-Control": "public, max-age=86400"},
+            headers={"Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"},
         )
     except (OSError, RuntimeError, ValueError):
         return Response(status=204)
