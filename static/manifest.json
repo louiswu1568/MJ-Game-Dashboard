@@ -5,7 +5,7 @@
   "description": "專為長輩設計的大字體、防失智臺灣16張麻將平板遊戲",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "browser",
   "orientation": "any",
   "background_color": "#0d3a25",
   "theme_color": "#1d6b47",
