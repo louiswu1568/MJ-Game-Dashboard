@@ -1107,6 +1107,7 @@
       state.fontXL = !state.fontXL;
       document.body.classList.toggle("font-xl", state.fontXL);
       $("toggle-font-size").textContent = state.fontXL ? "目前：特大字體" : "目前：大字體";
+      updateResponsiveLayout();
     });
 
     $("toggle-speed").addEventListener("click", () => {
@@ -1134,7 +1135,40 @@
     });
   }
 
+  // 響應式動態版面計算引擎（針對紅米 Pad SE 8.7 吋 / 小米平板 4 Chrome 即時自適應）
+  function updateResponsiveLayout() {
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    const root = document.documentElement;
+
+    // 確保 17 張手牌在任何 8"~13" 平板單排完整呈現不裁切
+    const scaleBoost = state.fontXL ? 1.07 : 1.0;
+    const maxTileWByWidth = Math.floor((vw - 48) / 18.2);
+    const maxTileHByHeight = Math.floor(vh * 0.175);
+    const tileW = Math.max(36, Math.min(76, Math.floor(maxTileWByWidth * scaleBoost)));
+    const tileH = Math.max(52, Math.min(110, Math.min(Math.floor(tileW * 1.44), maxTileHByHeight)));
+    const finalTileW = Math.min(tileW, Math.floor(tileH / 1.38));
+
+    // 依可視高度動態計算頭像最大清晰尺寸，不擠壓棄牌河與手牌
+    const avatarSide = Math.max(58, Math.min(130, Math.floor(vh * 0.165)));
+    const avatarTop = Math.max(46, Math.min(102, Math.floor(vh * 0.115)));
+    const avatarMom = Math.max(50, Math.min(108, Math.floor(vh * 0.125)));
+
+    root.style.setProperty("--tile-w", `${finalTileW}px`);
+    root.style.setProperty("--tile-h", `${tileH}px`);
+    root.style.setProperty("--avatar-side", `${avatarSide}px`);
+    root.style.setProperty("--avatar-top", `${avatarTop}px`);
+    root.style.setProperty("--avatar-mom", `${avatarMom}px`);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    updateResponsiveLayout();
+    window.addEventListener("resize", updateResponsiveLayout);
+    window.addEventListener("orientationchange", updateResponsiveLayout);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", updateResponsiveLayout);
+    }
     if (X) {
       X.applyCustomAvatarsToDOM();
       X.startEyeCareTimer();
