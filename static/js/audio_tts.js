@@ -290,38 +290,43 @@
     return getSelectedVoice();
   }
 
-  let currentAudioEl = null;
+  let currentVoiceSource = null;
+  let currentVoiceGain = null;
   let isAudioPlaying = false;
-  const audioBlobUrlCache = new Map();
+  const audioBufferCache = new Map();
 
   function stopCurrentAudio() {
-    if (currentAudioEl) {
+    if (currentVoiceSource && currentVoiceGain && audioCtx) {
       try {
-        currentAudioEl.volume = 0;
-        currentAudioEl.pause();
-        currentAudioEl.currentTime = 0;
+        const now = audioCtx.currentTime;
+        const srcToStop = currentVoiceSource;
+        const gainToFade = currentVoiceGain;
+        // 採樣級 20ms 柔順淡出後再停止，從物理上徹底根除切斷爆音
+        gainToFade.gain.cancelScheduledValues(now);
+        gainToFade.gain.setValueAtTime(Math.max(0.0001, gainToFade.gain.value), now);
+        gainToFade.gain.linearRampToValueAtTime(0.0001, now + 0.02);
+        srcToStop.stop(now + 0.025);
       } catch (_e) {
-        // Ignore
+        // Ignore already stopped
       }
-      currentAudioEl = null;
     }
+    currentVoiceSource = null;
+    currentVoiceGain = null;
     isAudioPlaying = false;
-    if (global.speechSynthesis) {
-      try { global.speechSynthesis.cancel(); } catch (_e) { /* ignore */ }
-    }
   }
 
   /**
-   * 播放真實人聲語音（嚴格單聲道防重疊機制，回傳 Promise 於播完時 resolve）
-   * - priority=true（重要事件：吃/碰/槓/胡/點牌/報牌）：立即打斷前一句並播放
-   * - priority=false（牌友閒聊）：若目前正有人在說話則略過，絕不重疊
+   * 播放真實人聲語音（統一走 Web Audio API AudioBufferSourceNode + Master Limiter）
+   * - 所有語音與音效共用同一條音訊管線，起音 15ms 淡入、中斷 20ms 淡出，徹底杜絕爆音
    */
   function speak(text, priority, speakerIdx) {
     if (!voiceEnabled || !text) return Promise.resolve();
     const spk = typeof speakerIdx === "number" ? speakerIdx : 0;
 
-    // 防止重疊：若非高優先權且目前正有人說話，直接略過
     if (!priority && isAudioPlaying) return Promise.resolve();
+
+    const ctx = getAudioContext();
+    if (!ctx) return Promise.resolve();
 
     stopCurrentAudio();
     isAudioPlaying = true;
@@ -333,61 +338,82 @@
         settled = true;
         resolve();
       };
-      // 安全逾時：避免網路延遲卡住牌局節奏
       const guardTimer = setTimeout(() => {
         isAudioPlaying = false;
         done();
-      }, 4000);
+      }, 4500);
 
-      try {
-        const cacheKey = `${spk}|${voicePreset}|${text}`;
-        const url = `/api/tts?text=${encodeURIComponent(text)}&speaker=${spk}&preset=${encodeURIComponent(voicePreset)}&v=4`;
+      const playDecodedBuffer = (audioBuf) => {
+        try {
+          const now = ctx.currentTime + 0.015;
+          const src = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          src.buffer = audioBuf;
+          // 15ms 柔順淡入 + 尾端 15ms 柔順淡出
+          const dur = audioBuf.duration || 0.5;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.85, now + Math.min(0.015, dur * 0.2));
+          if (dur > 0.04) {
+            gain.gain.setValueAtTime(0.85, now + dur - 0.015);
+            gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+          }
+          src.connect(gain);
+          gain.connect(getSfxDestination(ctx));
 
-        const playFromSrc = (srcUrl) => {
-          const audio = new Audio(srcUrl);
-          // 保留 -2.5dB 動態餘裕，徹底防止平板喇叭削波爆音
-          audio.volume = 0.78;
-          currentAudioEl = audio;
-          const finish = () => {
+          currentVoiceSource = src;
+          currentVoiceGain = gain;
+
+          src.onended = () => {
             clearTimeout(guardTimer);
-            if (currentAudioEl === audio) {
-              currentAudioEl = null;
+            if (currentVoiceSource === src) {
+              currentVoiceSource = null;
+              currentVoiceGain = null;
               isAudioPlaying = false;
             }
             done();
           };
-          audio.onended = finish;
-          audio.onerror = finish;
-          audio.play().catch(finish);
-        };
+          src.start(now);
+        } catch (_e) {
+          clearTimeout(guardTimer);
+          isAudioPlaying = false;
+          done();
+        }
+      };
 
-        if (audioBlobUrlCache.has(cacheKey)) {
-          playFromSrc(audioBlobUrlCache.get(cacheKey));
-        } else {
-          fetch(url)
-            .then((resp) => (resp.ok && resp.status === 200 ? resp.blob() : null))
-            .then((blob) => {
-              if (!blob || blob.size === 0) {
-                clearTimeout(guardTimer);
-                isAudioPlaying = false;
-                done();
-                return;
-              }
-              const objUrl = URL.createObjectURL(blob);
-              audioBlobUrlCache.set(cacheKey, objUrl);
-              playFromSrc(objUrl);
-            })
-            .catch(() => {
+      const cacheKey = `${spk}|${voicePreset}|${text}`;
+      if (audioBufferCache.has(cacheKey)) {
+        playDecodedBuffer(audioBufferCache.get(cacheKey));
+        return;
+      }
+
+      const url = `/api/tts?text=${encodeURIComponent(text)}&speaker=${spk}&preset=${encodeURIComponent(voicePreset)}&v=5`;
+      fetch(url)
+        .then((resp) => (resp.ok && resp.status === 200 ? resp.arrayBuffer() : null))
+        .then((arrBuf) => {
+          if (!arrBuf || arrBuf.byteLength === 0) {
+            clearTimeout(guardTimer);
+            isAudioPlaying = false;
+            done();
+            return;
+          }
+          ctx.decodeAudioData(
+            arrBuf.slice(0),
+            (decoded) => {
+              audioBufferCache.set(cacheKey, decoded);
+              playDecodedBuffer(decoded);
+            },
+            () => {
               clearTimeout(guardTimer);
               isAudioPlaying = false;
               done();
-            });
-        }
-      } catch (_e) {
-        clearTimeout(guardTimer);
-        isAudioPlaying = false;
-        done();
-      }
+            }
+          );
+        })
+        .catch(() => {
+          clearTimeout(guardTimer);
+          isAudioPlaying = false;
+          done();
+        });
     });
   }
 
